@@ -1,14 +1,22 @@
 # PH Yearly Events — v2.1
 
-A static, Philippine-time countdown and event directory by Louie Rosero.
-Discover. Celebrate. Plan Ahead.
+**Discover. Celebrate. Plan Ahead.**
 
-## Run locally
+PH Yearly Events is a personal mini project by Louie Rosero that helps you discover upcoming holidays, festivals, and celebrations across the Philippines, with live countdowns in Philippine Standard Time.
 
-Extract the archive, then double-click `index.html` in your browser. No server,
-build command, API key, Python, Node.js, or framework is needed. To publish with
-GitHub and Netlify, use the directory containing `index.html` as the publish
-directory and leave the build command empty.
+## Live website
+
+[Explore PH Yearly Events](https://ph-yearly-events.netlify.app/)
+
+Open the website directly in your browser. No installation or download is required.
+
+## About this project
+
+Have you ever wondered what holiday is coming up next, only to realize it was yesterday? Well, that's me.
+
+This project started as a random little idea because I kept forgetting which events were coming up in the Philippines. Instead of repeatedly searching for dates, I decided to build something that remembers them for me.
+
+What began as a simple countdown is now an interactive dashboard for discovering celebrations, exploring Philippine culture, and planning ahead. It's also my little playground for learning and experimenting with web development.
 
 ## Features
 
@@ -64,6 +72,12 @@ dates: `{ start: "YYYY-MM-DD", end: "YYYY-MM-DD" }`. Unknown or invalid dates
 are shown as TBA, not guessed. Review the following year's official calendars
 and festival announcements regularly.
 
+## Run locally (optional)
+
+Clone or download this repository and open `index.html` in your browser. No server, build command, API key, Python, Node.js, or framework is needed.
+
+For deployment on Netlify, use the directory containing `index.html` as the publish directory and leave the build command empty.
+
 ## Source files
 
 - index.html — page structure
@@ -78,3 +92,11 @@ and festival announcements regularly.
 This is a personal directory, not a comprehensive official holiday calendar.
 Google Maps links open externally, and dates and holiday classifications should
 be verified before planning. The original MIT license is retained.
+
+## Creator
+
+Created by [Louie Rosero](https://github.com/louierosero). Made with curiosity in the Philippines.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
