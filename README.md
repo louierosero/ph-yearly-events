@@ -1,4 +1,4 @@
-# PH Yearly Events — v2.1
+# PH Yearly Events — v2.3
 
 **Discover. Celebrate. Plan Ahead.**
 
@@ -30,11 +30,46 @@ What began as a simple countdown is now an interactive dashboard for discovering
   Light and Dark overrides are remembered when local storage is available.
 - Automatic copyright year and social/profile links.
 
+## Seasonal Celebrations (v2.3)
+
+- December 24: a dedicated Noche Buena countdown to Christmas midnight.
+- December 31: a live countdown to the next year, calculated automatically.
+- Chinese New Year's Eve: a red-and-gold midnight countdown with an automatically calculated Chinese zodiac animal and element.
+- Chinese New Year: a greeting, zodiac highlight, lanterns, gold particles and fireworks, plus a Binondo map link.
+- Lantern Festival: a separate cultural event with lantern animation, derived as day 15 of the lunar celebration.
+- In the final ten seconds, the featured timer enlarges the remaining seconds.
+- At midnight, the featured panel switches to Christmas Day, New Year's Day, or Chinese New Year, with
+  a greeting and short, silent celebration effects. It then remains a normal
+  event panel for that day. The normal dashboard stays available throughout.
+- All countdowns use Philippine Standard Time and respect
+  the system's reduced-motion preference. Christmas and Gregorian New Year recur automatically; Chinese New Year follows the confirmed annual date. Other active events remain visible.
+
+## 2027 holiday update (v2.2)
+
+The directory includes all 19 dated holidays and special days declared in
+[Proclamation No. 1427, s. 2026](https://pco.gov.ph/issuances/proclamation-no-1427-declaring-the-regular-holidays-and-special-non-working-days-for-the-year-2027/),
+plus Eidul Fitr and Eidul Adha, which remain TBA until separately proclaimed.
+The existing festivals and personal observances are preserved.
+
+- 10 dated regular holidays, plus two pending Eid dates.
+- 8 special non-working days and 1 special working day.
+- 28 unique events in the directory. Legal classifications appear separately
+  from the event categories and are shown only for the verified year.
+- New Year's Eve represents the proclamation's Last Day of the Year; no duplicate card.
+- Chinese New Year's Eve (February 5) and Lantern Festival (February 20) are cultural observances, not additional nationwide holidays. Chinese New Year itself (February 6) is a special non-working day.
+
+See the [Presidential Communications Office summary](https://pco.gov.ph/news_releases/pbbm-declares-2027-regular-and-special-holidays/)
+and [DOLE guidance](https://bwc.dole.gov.ph/dole-employers-duty-bound-to-provide-holiday-pay-to-entitled-workers-in-2027/).
+
+The 2027 Ati-Atihan Festival is included as January 7–17, with its culmination on January 17. Festival schedules are independent of the national holiday proclamation.
+The 2027 Lunar New Year dates and Fire Goat designation follow the [Smithsonian](https://www.si.edu/spotlight/lunar-year-goat) and the [Hong Kong Observatory lunar calendar](https://www.hko.gov.hk/en/gts/time/calendar/pdf/files/2027e.pdf). The directory is not a substitute for official announcements.
+
 ## Preview different times
 
 To check how the dashboard behaves without waiting, append a preview query to
-the `index.html` address in the browser. The preview is frozen in Philippine
-time; remove the query or click "Return to live time" to restore the live clock.
+the `index.html` address in the browser. By default, preview time is frozen in Philippine
+time. Append `&run=1` to run the simulated clock and watch midnight transitions.
+Remove the query or click "Return to live time" to restore the real clock.
 
 - `?preview=2026-12-29T06:00` — sunrise transition
 - `?preview=2026-12-29T12:00` — daylight
@@ -43,6 +78,16 @@ time; remove the query or click "Return to live time" to restore the live clock.
 - `?preview=2026-12-25T12:00` — Christmas Day celebration
 - `?preview=2026-12-18T08:00` — ongoing Simbang Gabi
 - `?preview=2027-01-01T00:00` — New Year's Day
+- `?preview=2027-02-05T18:00` — Chinese New Year's Eve countdown
+- `?preview=2027-02-05T23:59:50&run=1` — final ten seconds and Lunar New Year transition
+- `?preview=2027-02-06T12:00` — Year of the Fire Goat celebration
+- `?preview=2027-02-20T18:00` — Lantern Festival
+- `?preview=2027-03-25T12:00` — Maundy Thursday
+- `?preview=2027-08-30T12:00` — National Heroes Day
+- `?preview=2027-12-24T18:00` — Noche Buena countdown
+- `?preview=2027-12-24T23:59:50&run=1` — final ten seconds before Christmas
+- `?preview=2027-12-31T18:00` — New Year countdown
+- `?preview=2027-12-31T23:59:50&run=1` — final ten seconds and transition to 2028
 
 Select Daylight Mode to see the time-based theme in these previews. A saved manual
 theme overrides it.
@@ -60,17 +105,35 @@ For a movable event, use a `schedule` key and add a confirmed date to
 ```js
 const annualSchedules = {
   2027: {
-    // Replace the placeholders with verified dates.
-    chineseNewYear: null,
-    atiAtihan: null
+    chineseNewYear: "2027-02-06",
+    maundyThursday: "2027-03-25",
+    goodFriday: "2027-03-26",
+    blackSaturday: "2027-03-27",
+    nationalHeroesDay: "2027-08-30",
+    eidulFitr: null,
+    eidulAdha: null,
+    atiAtihan: { start: "2027-01-07", end: "2027-01-17" }
   }
 };
 ```
 
+Chinese New Year's Eve and the Lantern Festival use the same `chineseNewYear`
+schedule with day offsets (-1 and +14). Update only the confirmed Chinese New
+Year date each year; the two related dates follow automatically. If the date is
+unknown, all three display TBA and no special countdown activates. The zodiac
+animal and element are calculated from the year of the confirmed Lunar New Year.
+
 A multi-day announced schedule can use an object with start and inclusive end
 dates: `{ start: "YYYY-MM-DD", end: "YYYY-MM-DD" }`. Unknown or invalid dates
 are shown as TBA, not guessed. Review the following year's official calendars
-and festival announcements regularly.
+and festival announcements regularly. National Heroes Day is maintained as a
+year-specific date (last Monday of August). When official Eid proclamations
+are issued, replace only the corresponding null values with verified dates.
+
+The `holidayCalendars` object stores the source link and legal classifications
+by year. Add a new year's classifications from its official proclamation;
+do not copy the 2027 classifications into future years without verification.
+Fixed-date observances continue to recur separately from their legal status.
 
 ## Run locally (optional)
 

@@ -30,7 +30,11 @@ const PHCalendar = (() => {
       const entry = schedules[year]?.[event.schedule];
       start = parseDate(typeof entry === "string" ? entry : entry?.start);
       if (start !== null && parts(start).year !== year) start = null;
-      if (start !== null && entry && typeof entry === "object" && entry.end) {
+      // A related event may be derived from the confirmed anchor date. Its
+      // own duration is independent of any multi-day range on the anchor.
+      if (start !== null && Number.isInteger(event.offsetDays)) {
+        start += event.offsetDays * DAY;
+      } else if (start !== null && entry && typeof entry === "object" && entry.end) {
         const last = parseDate(entry.end);
         if (last !== null && last >= start) end = last + DAY;
         else start = null;
@@ -41,6 +45,19 @@ const PHCalendar = (() => {
     if (start !== null && end === null) end = start + Math.max(1, event.duration || 1) * DAY;
     return { event, year, start, end };
   }
+  // Traditional Chinese zodiac for the lunar year beginning in this Gregorian year.
+  // Only display it for known Lunar New Year occurrences, not as a birth-date horoscope.
+  function zodiacForYear(year) {
+    const names = ["Rat","Ox","Tiger","Rabbit","Dragon","Snake","Horse","Goat","Monkey","Rooster","Dog","Pig"];
+    const icons = ["🐀","🐂","🐅","🐇","🐉","🐍","🐎","🐐","🐒","🐓","🐕","🐖"];
+    const elements = ["Wood","Fire","Earth","Metal","Water"];
+    const mod = (n,m) => ((n % m) + m) % m;
+    const animalIndex = mod(year - 4,12);
+    const stemIndex = mod(year - 4,10);
+    const animal = names[animalIndex], element = elements[Math.floor(stemIndex/2)];
+    return { animal, element, icon:icons[animalIndex], label:`Year of the ${element} ${animal}` };
+  }
+
   function state(record, now) {
     if (record.start === null) return "tba";
     if (now < record.start) return "upcoming";
@@ -100,6 +117,6 @@ const PHCalendar = (() => {
     const next = month === 12 ? midnight(year+1,1,1) : midnight(year,month+1,1);
     return record.start < next && record.end > first;
   }
-  return { TZ, DAY, HOUR, parts, format, midnight, parseDate, occurrence, state, duration, dayNumber, timeLeft, dateLabel, statusLabel, sortByRelevance, overlapsMonth };
+  return { TZ, DAY, HOUR, parts, format, midnight, parseDate, occurrence, zodiacForYear, state, duration, dayNumber, timeLeft, dateLabel, statusLabel, sortByRelevance, overlapsMonth };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PHCalendar;

@@ -104,6 +104,43 @@ main.wrap { padding-block: 34px 56px; }
 .summary-progress .progress-upcoming { background: #2457C5; }
 .summary-empty { color: var(--card-muted); font-size: .85rem; margin-top: 14px; }
 
+/* Seasonal countdowns — scoped to the existing featured panel. */
+.feature-actions { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
+.seasonal-feature .feature-actions { justify-content: center; }
+.featured.seasonal-lunar { background: #860F1D; }
+.featured.seasonal-lunar::before { background: radial-gradient(ellipse at 100% 0%, #CE4A37 0%, transparent 75%); opacity: .42; }
+.seasonal-lunar .seasonal-unit { background: #A92330; }
+.seasonal-lunar .seasonal-digits { color: #FFE096; }
+.seasonal-lunar .seasonal-copy, .seasonal-lunar .feature-date, .seasonal-lunar .feature-description, .seasonal-lunar .seasonal-unit > span { color: #FFEFDC; }
+.seasonal-lunar .details-button { border-color: #F6D486; }
+.lunar-zodiac { color: #F6D486; font-size: 1.1rem; font-weight: 750; margin-block: 7px 10px; }
+.lunar-zodiac span { font-size: 1.35em; vertical-align: middle; }
+
+.featured.seasonal-christmas { background: #123D2E; }
+.featured.seasonal-christmas::before { background: radial-gradient(ellipse at 100% 0%, #38745A 0%, transparent 75%); opacity: .55; }
+.featured.seasonal-new-year { background: #101A35; }
+.featured.seasonal-new-year::before { background: radial-gradient(ellipse at 100% 0%, #455989 0%, transparent 75%); opacity: .55; }
+.seasonal-feature { position: relative; z-index: 1; text-align: center; min-width: 0; }
+.seasonal-heading { justify-content: center; gap: 10px; }
+.seasonal-heading h2 { color: #F5D58B; font-size: clamp(1.45rem, 3vw, 2.4rem); }
+.seasonal-copy { color: #E6EEDC; font-size: .9rem; margin: 8px 0 18px; }
+.seasonal-timer { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(6px,1.3vw,14px); max-width: 480px; margin: 0 auto; min-height: 112px; }
+.seasonal-unit { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 13px 4px; border: 1px solid #FFFFFF24; background: #FFFFFF0D; border-radius: 10px; }
+.seasonal-christmas .seasonal-unit { background: #205640; }
+.seasonal-new-year .seasonal-unit { background: #233454; }
+.seasonal-digits { font-weight: 850; font-variant-numeric: tabular-nums; font-size: clamp(2rem, 5vw, 3.75rem); line-height: 1.08; letter-spacing: -.04em; }
+.seasonal-unit > span { color: #E2E8F0; font-size: .72rem; font-weight: 700; margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.seasonal-date { font-size: .81rem; color: #F5D58B; margin-top: 13px; }
+.seasonal-feature .details-button { margin-top: 15px; }
+.seasonal-feature + .feature-item { border-top: 1px solid #FFFFFF4D; margin-top: 24px; padding-top: 24px; }
+.seasonal-timer.final-ten .seasonal-unit:not(:last-child) { display: none; }
+.seasonal-timer.final-ten .seasonal-unit:last-child { grid-column: 1/-1; }
+.seasonal-timer.final-ten .seasonal-digits { font-size: clamp(3rem, 7vw, 4.75rem); color: #F5D58B; }
+.seasonal-timer.pulse-even .seasonal-digits { animation: seasonal-pulse-even 650ms ease-out both; }
+.seasonal-timer.pulse-odd .seasonal-digits { animation: seasonal-pulse-odd 650ms ease-out both; }
+@keyframes seasonal-pulse-even { 0% { transform: scale(.83); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes seasonal-pulse-odd { 0% { transform: scale(.83); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
 /* Current month and full event directory */
 .section { margin-bottom: 40px; scroll-margin-top: 20px; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
@@ -184,6 +221,8 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Lightweight event-day effects. The symbols are decorative, with no sound. */
 .effect-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .effect-particle { position: absolute; left: var(--x); top: var(--y); color: var(--gold); font-size: var(--size); opacity: 0; animation: celebrate var(--speed) ease-in-out var(--delay) 3 both; }
+.effect-fireworks .effect-particle { animation: firework-burst 2.5s ease-out var(--delay) 3 both; }
+@keyframes firework-burst { 0% { transform: translate(-50%,-50%) scale(.2); opacity: 0; } 24% { transform: translate(-50%,-50%) scale(.55); opacity: .8; } 68% { transform: translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1); opacity: .85; } 100% { transform: translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.5); opacity: 0; } }
 .effect-glow .effect-particle { animation: candle-glow 3s ease-in-out var(--delay) 3 both; }
 @keyframes celebrate { 0% { transform: translateY(20px) scale(.35); opacity: 0; } 30% { opacity: .92; } 75% { transform: translateY(-35px) scale(1) rotate(25deg); opacity: .8; } 100% { transform: translateY(-60px) scale(.85); opacity: 0; } }
 @keyframes candle-glow { 0%,100% { opacity: .15; transform: scale(.8); } 50% { opacity: .65; transform: scale(1.1); } }

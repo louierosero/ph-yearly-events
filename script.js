@@ -17,7 +17,10 @@
 
   // Optional local preview. Example: index.html?preview=2026-12-25T06:30
   // An offset-less value is interpreted in Philippine time, not device time.
-  const previewParam = new URLSearchParams(location.search).get("preview");
+  const previewParams = new URLSearchParams(location.search);
+  const previewParam = previewParams.get("preview");
+  const previewRuns = previewParams.get("run") === "1";
+  const previewStartedAt = Date.now();
   let preview = null;
   if (previewParam && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(previewParam)) {
     const midnight = C.parseDate(previewParam.slice(0,10));
@@ -26,10 +29,11 @@
       preview = midnight + hour * C.HOUR + minute * 60000 + second * 1000;
     }
   }
-  const nowValue = () => preview ?? Date.now();
+  const nowValue = () => preview === null ? Date.now() :
+    preview + (previewRuns ? Math.max(0, Date.now() - previewStartedAt) : 0);
   if (preview !== null) {
     $("preview-notice").hidden = false;
-    $("preview-time").textContent = C.format(preview, {year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+
   }
 
   let mode = "auto";
@@ -46,6 +50,9 @@
 
   function updateClock(now, force = false) {
     const p = C.parts(now);
+    if (preview !== null) {
+      $("preview-time").textContent = C.format(now, {year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"}) + (previewRuns ? " · running" : " · frozen");
+    }
     const key = [p.year,p.month,p.day,p.hour,p.minute].join("-");
     if (key !== clockSignature || force) {
       clockSignature = key;
@@ -77,6 +84,17 @@
   const button = record => `<button class="details-button" type="button" ${dataAttrs(record)}>Event details <span aria-hidden="true">→</span></button>`;
   const countdownAttr = (record, now, type = "card") =>
     status(record,now) === "upcoming" ? ` data-until="${record.start}" data-count-mode="${type}"` : "";
+  const holidayCalendar = record => holidayCalendars[record.year];
+  const holidayLabel = record => holidayCalendar(record)?.classifications[record.event.id] || "";
+  const holidayLine = record => holidayLabel(record) ? `<span>${escape(holidayLabel(record))}</span>` : "";
+  const lunarIDs = ["chinese-new-years-eve","chinese-new-year","lantern-festival"];
+  const isLunar = record => lunarIDs.includes(record.event.id);
+  const lunarZodiac = record => isLunar(record) && record.start !== null ? C.zodiacForYear(record.year) : null;
+  const zodiacLine = record => {
+    const zodiac = lunarZodiac(record);
+    return zodiac ? `<p class="lunar-zodiac"><span aria-hidden="true">${zodiac.icon}</span> ${escape(zodiac.label)}</p>` : "";
+  };
+  const binondoLink = record => isLunar(record) ? `<a class="details-button" href="https://www.google.com/maps/search/?api=1&query=Binondo%2C%20Manila%2C%20Philippines" target="_blank" rel="noopener noreferrer">Explore Binondo ↗</a>` : "";
   const locationLine = event => `<span>⌖ ${escape(event.location)}</span>`;
 
   function card(record, now, compact = false) {
@@ -89,7 +107,7 @@
         <span class="category-label">${escape(event.category)}</span>
       </div>
       <h3 class="event-title">${escape(event.name)}</h3>
-      <div class="event-meta"><span>${escape(date(record))}</span>${locationLine(event)}</div>
+      <div class="event-meta"><span>${escape(date(record))}</span>${locationLine(event)}${holidayLine(record)}</div>
       <p class="event-description">${escape(event.description)}</p>
       <div class="event-bottom">
         <span class="event-status"${countdownAttr(record,now)}>${escape(label)}</span>
@@ -111,11 +129,24 @@
   // Event-day animation: symbolic particles for festivities; gentle glow for observances.
   function effect(event) {
     if (!event.effect) return "";
+    if (event.effect === "lunar-celebration") {
+      return effect({...event,effect:"lanterns"}) + effect({...event,effect:"fireworks"});
+    }
     const glyphs = {
       fireworks:["✦","✧","✷","•"], confetti:["▪","✦","●","◆"],
       lanterns:["🏮","✦"], hearts:["♥","♡"], stars:["✦","✧"],
-      sparkles:["✦","✧","❄"], glow:["✧","•"]
+      sparkles:["✦","✧","✵","⭐"], glow:["✧","•"]
     };
+    if (event.effect === "fireworks") {
+      const centers = [[68,34],[86,65],[92,17]];
+      const rays = centers.flatMap(([x,y],burst) => Array.from({length:9},(_,i) => {
+        const angle = (i/9)*Math.PI*2 + burst*.3;
+        const radius = 27 + (i%3)*10;
+        const dx = Math.round(Math.cos(angle)*radius), dy = Math.round(Math.sin(angle)*radius);
+        return `<span class="effect-particle" style="--x:${x}%;--y:${y}%;--dx:${dx}px;--dy:${dy}px;--size:${12+i%3*3}px;--delay:${burst*.65}s">${glyphs.fireworks[i%4]}</span>`;
+      })).join("");
+      return `<div class="effect-layer effect-fireworks" aria-hidden="true">${rays}</div>`;
+    }
     const set = glyphs[event.effect] || glyphs.sparkles;
     const count = event.effect === "glow" ? 7 : 14;
     return `<div class="effect-layer effect-${escape(event.effect)}" aria-hidden="true">${Array.from({length:count},(_,i) => {
@@ -127,17 +158,49 @@
 
   function feature(record, now) {
     const event = record.event, active = status(record, now) === "active";
+    const greeting = active && event.id === "christmas" ? "Maligayang Pasko, Pilipinas!" :
+      active && event.id === "new-year" ? `Happy New Year, Philippines! Welcome ${record.year}!` :
+      active ? (event.greeting || event.name) : event.name;
     return `<div class="feature-item ${active?"active":""}">
       ${active?effect(event):""}
       <div class="feature-copy">
         <div class="feature-title"><span class="event-icon" aria-hidden="true">${escape(event.icon)}</span>
-          <h2>${escape(active?(event.greeting||event.name):event.name)}</h2>
+          <h2>${escape(greeting)}</h2>
         </div>
-        <p class="feature-date">${escape(date(record))} · ${escape(event.location)}</p>
+        <p class="feature-date">${escape(date(record))} · ${escape(event.location)}${holidayLabel(record)?` · ${escape(holidayLabel(record))}`:""}</p>
+        ${zodiacLine(record)}
         <p class="feature-description">${escape(event.description)}</p>
-        ${button(record)}
+        <div class="feature-actions">${button(record)}${binondoLink(record)}</div>
       </div>
       ${timerText(record,now)}
+    </div>`;
+  }
+
+  // Countdown to the end of Eve (Philippine midnight), not its start.
+  // Lunar Eve derives from the confirmed annual Chinese New Year date.
+  function seasonalFeature(record) {
+    const isNewYear = record.event.id === "new-years-eve";
+    const isLunarEve = record.event.id === "chinese-new-years-eve";
+    const nextYear = C.parts(record.end).year;
+    const name = isLunarEve ? "Chinese New Year Countdown" :
+      isNewYear ? `Let's welcome ${nextYear}!` : "Noche Buena Countdown";
+    const copy = isLunarEve ? "May the coming year bring happiness, prosperity and good fortune." :
+      isNewYear ? "Another year, another chapter. Let's count down together!" :
+      "The table is almost ready. Christmas is coming!";
+    const target = isLunarEve ? "Chinese New Year" : isNewYear ? "New Year" : "Christmas";
+    return `<div class="seasonal-feature">
+      <div class="feature-title seasonal-heading"><span class="event-icon" aria-hidden="true">${isLunarEve?"🏮":isNewYear?"🎆":"🎄"}</span>
+        <h2>${escape(name)}</h2>
+      </div>
+      ${isLunarEve?zodiacLine(record):""}
+      <p class="seasonal-copy">${escape(copy)}</p>
+      <div class="seasonal-timer" role="timer" aria-live="off" aria-label="Countdown to ${escape(target)}" data-until="${record.end}" data-count-mode="seasonal">
+        <div class="seasonal-unit"><strong class="seasonal-digits" data-unit="hours">00</strong><span>Hours</span></div>
+        <div class="seasonal-unit"><strong class="seasonal-digits" data-unit="minutes">00</strong><span>Minutes</span></div>
+        <div class="seasonal-unit"><strong class="seasonal-digits" data-unit="seconds">00</strong><span>Seconds</span></div>
+      </div>
+      <p class="seasonal-date">Until midnight · Philippine Standard Time</p>
+      <div class="feature-actions">${button(record)}${binondoLink(record)}</div>
     </div>`;
   }
 
@@ -145,7 +208,18 @@
     document.querySelectorAll("[data-until]").forEach(el => {
       const ms = Number(el.dataset.until) - now;
       const t = C.timeLeft(ms);
-      if (el.dataset.countMode === "hero") {
+      if (el.dataset.countMode === "seasonal") {
+        // Keep 24:00:00 at the start of Eve, with no wrap to 00 hours.
+        const seconds = Math.max(0, Math.ceil(ms / 1000));
+        const units = {hours:Math.floor(seconds / 3600),minutes:Math.floor(seconds/60)%60,seconds:seconds%60};
+        for (const [unit,value] of Object.entries(units)) {
+          el.querySelector(`[data-unit="${unit}"]`).textContent = String(value).padStart(2,"0");
+        }
+        const final = seconds > 0 && seconds <= 10;
+        el.classList.toggle("final-ten", final);
+        el.classList.toggle("pulse-even", final && seconds % 2 === 0);
+        el.classList.toggle("pulse-odd", final && seconds % 2 === 1);
+      } else if (el.dataset.countMode === "hero") {
         const digits = el.querySelector(".digits"), label = el.querySelector(".timer-label"), extra = el.querySelector(".timer-extra");
         if (ms < C.DAY && ms > 0) {
           const pad = n => String(n).padStart(2,"0");
@@ -210,10 +284,22 @@
     // This keeps active celebration animation and keyboard focus stable.
     const dayChanged = previous.split("|").slice(0,3).join("|") !== key.split("|").slice(0,3).join("|");
     if (dayChanged || !$("featured").querySelector(".feature-kicker")) {
-      const highlights = active.length ? active : upcoming.slice(0,1);
-      $("featured").innerHTML = `<div class="feature-kicker">${active.length?"Happening now":"Next upcoming event"}</div>
-        ${active.length?"":'<p class="feature-note">No scheduled celebrations in this directory today. Here\'s what\'s next!</p>'}
-        ${highlights.length?highlights.map(r=>feature(r,now)).join(""):'<h2>No confirmed upcoming dates yet.</h2><p class="feature-note">Check back after the event directory is updated.</p>'}`;
+      const seasonal = active.find(r => ["christmas-eve","new-years-eve","chinese-new-years-eve"].includes(r.event.id));
+      const featured = $("featured");
+      featured.classList.toggle("seasonal-christmas", seasonal?.event.id === "christmas-eve");
+      featured.classList.toggle("seasonal-new-year", seasonal?.event.id === "new-years-eve");
+      featured.classList.toggle("seasonal-lunar", seasonal ? isLunar(seasonal) : active.some(isLunar));
+      if (seasonal) {
+        const otherEvents = active.filter(r => r !== seasonal);
+        featured.innerHTML = `<div class="feature-kicker">${escape(seasonal.event.name)}</div>
+          ${seasonalFeature(seasonal)}
+          ${otherEvents.map(r=>feature(r,now)).join("")}`;
+      } else {
+        const highlights = active.length ? active : upcoming.slice(0,1);
+        featured.innerHTML = `<div class="feature-kicker">${active.length?"Happening now":"Next upcoming event"}</div>
+          ${active.length?"":'<p class="feature-note">No scheduled celebrations in this directory today. Here\'s what\'s next!</p>'}
+          ${highlights.length?highlights.map(r=>feature(r,now)).join(""):'<h2>No confirmed upcoming dates yet.</h2><p class="feature-note">Check back after the event directory is updated.</p>'}`;
+      }
 
       const monthName = C.format(now,{month:"long"});
       const monthly = [...carryover,...current].filter(r=>C.overlapsMonth(r,year,month));
@@ -264,6 +350,7 @@
 
   function renderDetail(record, now) {
     const e = record.event;
+    const calendar = holidayCalendar(record), classification = holidayLabel(record);
     $("detailbody").innerHTML = `<div class="detail-top"><span class="event-icon" aria-hidden="true">${escape(e.icon)}</span>
       <p class="category-label">${escape(e.category)}</p>
       <h2 id="detail-title">${escape(e.name)}</h2>
@@ -272,10 +359,18 @@
     </div>
     <div class="detail-section"><h3>About this event</h3><p>${escape(e.description)}</p></div>
     <div class="detail-section"><h3>When and where</h3>
-      <p>${e.schedule?"Movable date · checked year by year.":"Observed annually on a fixed date."}
+      <p>${Number.isInteger(e.offsetDays)?"Date derived from the confirmed Chinese New Year date.":e.schedule?"Movable date · checked year by year.":"Observed annually on a fixed date."}
       ${C.duration(record)>1?` Duration: ${C.duration(record)} days.`:""} ${escape(e.location)}.</p>
       ${e.map?`<a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.map)}" target="_blank" rel="noopener noreferrer">View location on Google Maps ↗</a>`:""}
     </div>
+    ${lunarZodiac(record)?`<div class="detail-section"><h3>Chinese zodiac</h3>
+      <p>${escape(lunarZodiac(record).icon)} ${escape(lunarZodiac(record).label)}. The traditional cycle combines twelve animals with five elements; this is a cultural calendar label, not a horoscope.</p>
+      <a class="map-link" href="https://www.si.edu/events/lunar-new-year" target="_blank" rel="noopener noreferrer">About Lunar New Year · Smithsonian ↗</a>
+    </div>`:""}
+    ${classification?`<div class="detail-section"><h3>${record.year} holiday classification</h3>
+      <p>${escape(classification)}.${record.start===null?" Date to be announced by separate proclamation.":""}</p>
+      <a class="map-link" href="${escape(calendar.source)}" target="_blank" rel="noopener noreferrer">${escape(calendar.title)} ↗</a>
+    </div>`:""}
     <p class="detail-note">This directory isn't an official holiday calendar. Confirm dates, schedules and holiday classifications with official announcements before making plans.</p>`;
   }
 
@@ -303,4 +398,7 @@
 
   render();
   setInterval(render,1000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) render();
+  });
 })();
