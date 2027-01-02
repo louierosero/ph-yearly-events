@@ -1,4 +1,4 @@
-# PH Yearly Events — v2.3
+# PH Yearly Events — v2.4
 
 **Discover. Celebrate. Plan Ahead.**
 
@@ -20,8 +20,12 @@ What began as a simple countdown is now an interactive dashboard for discovering
 
 ## Features
 
-- Responsive dashboard, current-month highlights, and category/month filters.
-- Nearest confirmed upcoming event when no listed celebrations are active.
+- Responsive dashboard, current-month highlights, keyword search and category/month/location/status filters.
+- Dedicated 2027 national-holiday filter, separately from cultural and religious event categories.
+- 79 directory entries, displayed 12 at a time in Explore.
+- Date references in event details, including source links and last checked dates.
+- Annual, month-long, published year-specific, and date-TBA labels; no countdown for unannounced dates.
+- Nearest dated upcoming celebration when no featured celebrations are active.
 - Live countdowns in Philippine Standard Time; hours/minutes/seconds under a day.
 - Event details, location links, ongoing multi-day events, and completed cards.
 - Celebration effects on the event day, with reduced-motion support.
@@ -29,6 +33,33 @@ What began as a simple countdown is now an interactive dashboard for discovering
   5–7 AM gradual sunrise, 7 AM–5 PM light, 5–7 PM gradual sunset, 7 PM–5 AM dark.
   Light and Dark overrides are remembered when local storage is available.
 - Automatic copyright year and social/profile links.
+
+## Festival and observance expansion (v2.4)
+
+The directory grew from 28 to **79 unique entries**: 37 additional regional festival entries and 14 month-long observances (13 national observances plus Flores de Mayo). All 12 months and the three major island groups are represented.
+
+- Search by event name, city, province, island group or description (case-insensitive and accent-insensitive).
+- Combine category, month, location and status filters. The special “National holidays & special days” filter uses the verified holiday classifications for the selected calendar year, not the editorial category. Local holidays are not treated as nationwide holidays.
+- Current-month cards separate events awaiting exact dates; they remain discoverable without a fake countdown.
+- “Show more” reveals 12 additional matching entries at a time. Reset returns to the full directory.
+- Month-long observances recur through the last day of the month, including leap-year February. They are visible in the directory and monthly summary, but do not replace the featured celebration countdown.
+- Event details include sources and the date they were checked, where available. Year-specific source links are only shown for the applicable year.
+
+### Data quality
+
+The [Tourism Promotions Board festival calendar](https://tpb.gov.ph/tpb-calendar-of-promotions-and-marketing-activities/calendar-of-philippine-festivals-and-monthly-observances-theme/) is a reference for event names, locations and typical festival months. Some entries contain historical dates or cancellation notices. This project does **not** treat those as the 2027 schedule.
+
+Selected published 2027 dates, checked January 2, 2027:
+
+| Entry | Date basis | Source |
+|---|---|---|
+| Kuyamis Festival local holiday | January 8, second Friday of January; Misamis Oriental only | [RA 12275](https://elibrary.judiciary.gov.ph//thebookshelf//showdocs/2/99774) |
+| Sinulog | January 16–17 main weekend; parade January 17 | [eTourism](https://etourism.e.gov.ph/places/sinulog-festival-2027), [Sinulog Foundation](https://www.sinulogfoundationinc.com/festival/2027/) |
+| Dinagyang | January 22–24 main highlights | [eTourism](https://etourism.e.gov.ph/places/dinagyang-festival-2027) |
+| International Bamboo Organ Festival | February 14–28 | [Bamboo Organ Foundation](https://bamboo-organ.com/ibof/52nd-2027/) |
+| Moriones | March 22–28, government tourism listing; local programs may vary | [eTourism](https://etourism.e.gov.ph/explore/festivals) |
+
+The older TPB April listing for Lami-Lamihan has been replaced with a June reference based on the [Bangsamoro Government’s 2026 report](https://bangsamoro.gov.ph/news/latest-news/mtit-basilan-reaffirms-support-to-msmes-tourism-at-lamitans-lami-lamihan-festival/); the exact 2027 date is still TBA. Other festivals with no independently verified final dates remain **Date TBA**, even if there is a typical month or historical day. The directory is a curated reference, not a complete list or an official scheduling service. Dates may change; always check organizers before travel. There is no live API or automated source synchronization.
 
 ## Seasonal Celebrations (v2.3)
 
@@ -53,7 +84,7 @@ The existing festivals and personal observances are preserved.
 
 - 10 dated regular holidays, plus two pending Eid dates.
 - 8 special non-working days and 1 special working day.
-- 28 unique events in the directory. Legal classifications appear separately
+- At v2.3 the directory had 28 unique events (expanded to 79 in v2.4). Legal classifications appear separately
   from the event categories and are shown only for the verified year.
 - New Year's Eve represents the proclamation's Last Day of the Year; no duplicate card.
 - Chinese New Year's Eve (February 5) and Lantern Festival (February 20) are cultural observances, not additional nationwide holidays. Chinese New Year itself (February 6) is a special non-working day.
@@ -130,6 +161,18 @@ and festival announcements regularly. National Heroes Day is maintained as a
 year-specific date (last Monday of August). When official Eid proclamations
 are issued, replace only the corresponding null values with verified dates.
 
+For continuing reference entries, a missing schedule (or null date) displays Date TBA.
+Use a precise date only with a dependable current-year source. The new optional
+fields are:
+
+- `area`: Nationwide, Luzon, Visayas, or Mindanao.
+- `wholeMonth: true`: recurring calendar-month observance (requires `month`, not `day`).
+- `rule: { month: 1, weekday: 5, nth: 2 }`: second Friday of January; Sunday = 0.
+- `usualMonths: [2, 3]`: approximate festival season for TBA entries.
+- `sources: [{ title, url, checked, year }]`: optional year limits a source to one calendar year.
+- `dateNote`: explanation or scope of the date, e.g. main festival weekend only.
+- `localHoliday`: explicit local classification, never included in the nationwide holiday filter.
+
 The `holidayCalendars` object stores the source link and legal classifications
 by year. Add a new year's classifications from its official proclamation;
 do not copy the 2027 classifications into future years without verification.
@@ -141,6 +184,16 @@ Clone or download this repository and open `index.html` in your browser. No serv
 
 For deployment on Netlify, use the directory containing `index.html` as the publish directory and leave the build command empty.
 
+## Automated checks
+
+Run the date and data regression tests with Node.js 18 or newer:
+
+```sh
+node --test tests/*.test.js
+```
+
+The website still has no Node.js runtime dependency.
+
 ## Source files
 
 - index.html — page structure
@@ -150,6 +203,8 @@ For deployment on Netlify, use the directory containing `index.html` as the publ
 - countdown.js — Philippine-time date and countdown logic
 - script.js — dashboard rendering, filters, modal, and live updates
 - images/favicon.ico — original favicon
+- tests/calendar.test.js — date, filter, and event-data regression checks
+- tests/dashboard.test.js — simulated dashboard interactions and seasonal rendering
 - LICENSE — original MIT license
 
 This is a personal directory, not a comprehensive official holiday calendar.

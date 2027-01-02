@@ -26,7 +26,17 @@ const PHCalendar = (() => {
   }
   function occurrence(event, year, schedules = {}) {
     let start = null, end = null;
-    if (event.schedule) {
+    if (event.wholeMonth) {
+      start = midnight(year, event.month, 1);
+      end = event.month === 12 ? midnight(year + 1, 1, 1) : midnight(year, event.month + 1, 1);
+    } else if (event.rule) {
+      const {month, weekday, nth} = event.rule;
+      const first = midnight(year, month, 1);
+      if (first !== null && Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 && Number.isInteger(nth) && nth >= 1 && nth <= 5) {
+        const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        start = midnight(year, month, 1 + ((weekday - firstWeekday + 7) % 7) + 7 * (nth - 1));
+      }
+    } else if (event.schedule) {
       const entry = schedules[year]?.[event.schedule];
       start = parseDate(typeof entry === "string" ? entry : entry?.start);
       if (start !== null && parts(start).year !== year) start = null;
@@ -83,9 +93,10 @@ const PHCalendar = (() => {
   function dateLabel(record) {
     if (record.start === null) {
       const months = record.event.usualMonths || [];
-      const typical = months.length ? months.map(m => format(Date.UTC(2024,m-1,1), { month:"short" })).join("–") : "";
+      const typical = months.length ? months.map(m => format(Date.UTC(2024,m-1,1), { month:"short" })).join(" / ") : "";
       return typical ? `Usually ${typical} · Date TBA` : "Date to be announced";
     }
+    if (record.event.wholeMonth) return format(record.start, { month:"long", year:"numeric" }) + " · All month";
     const first = format(record.start, { month: "short", day: "numeric" });
     if (duration(record) > 1) {
       const last = format(record.end - DAY, { month: "short", day: "numeric", year: "numeric" });
@@ -95,7 +106,7 @@ const PHCalendar = (() => {
   }
   function statusLabel(record, now) {
     switch (state(record, now)) {
-      case "active": return duration(record) > 1 ? `Ongoing · Day ${dayNumber(record, now)} of ${duration(record)}` : "Happening today!";
+      case "active": return record.event.wholeMonth ? "Ongoing · All month" : duration(record) > 1 ? `Ongoing · Day ${dayNumber(record, now)} of ${duration(record)}` : "Happening today!";
       case "completed": return "Completed";
       case "tba": return "Date TBA";
       default: return timeLeft(record.start - now).short;
@@ -117,6 +128,28 @@ const PHCalendar = (() => {
     const next = month === 12 ? midnight(year+1,1,1) : midnight(year,month+1,1);
     return record.start < next && record.end > first;
   }
-  return { TZ, DAY, HOUR, parts, format, midnight, parseDate, occurrence, zodiacForYear, state, duration, dayNumber, timeLeft, dateLabel, statusLabel, sortByRelevance, overlapsMonth };
+  function matchesMonth(record, year, month) {
+    return record.start === null ? (record.event.usualMonths || []).includes(month) : overlapsMonth(record,year,month);
+  }
+  const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  function matchesSearch(record, query) {
+    const event = record.event;
+    const words = normalize(query).split(/\s+/).filter(Boolean);
+    const haystack = normalize([event.name,event.description,event.location,event.area,event.category,event.localHoliday].join(" "));
+    return words.every(word=>haystack.includes(word));
+  }
+  function filterRecords(records, filters, now, year, classifications = {}) {
+    return records.filter(record=>{
+      const e = record.event;
+      if (filters.category === "national-holiday" && !classifications[e.id]) return false;
+      if (filters.category && filters.category !== "national-holiday" && e.category !== filters.category) return false;
+      if (filters.month && !matchesMonth(record,year,Number(filters.month))) return false;
+      if (filters.area && e.area !== filters.area) return false;
+      if (filters.status && state(record,now) !== filters.status) return false;
+      return matchesSearch(record,filters.search);
+    });
+  }
+  function featuredEligible(record) { return !record.event.wholeMonth && record.start !== null; }
+  return { TZ, DAY, HOUR, parts, format, midnight, parseDate, occurrence, zodiacForYear, state, duration, dayNumber, timeLeft, dateLabel, statusLabel, sortByRelevance, overlapsMonth, matchesMonth, filterRecords, featuredEligible };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PHCalendar;

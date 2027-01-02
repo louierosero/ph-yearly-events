@@ -14,6 +14,8 @@
   let signature = "";
   let clockSignature = "";
   let themeSignature = "";
+  const PAGE_SIZE = 12;
+  let visibleLimit = PAGE_SIZE;
 
   // Optional local preview. Example: index.html?preview=2026-12-25T06:30
   // An offset-less value is interpreted in Philippine time, not device time.
@@ -86,7 +88,26 @@
     status(record,now) === "upcoming" ? ` data-until="${record.start}" data-count-mode="${type}"` : "";
   const holidayCalendar = record => holidayCalendars[record.year];
   const holidayLabel = record => holidayCalendar(record)?.classifications[record.event.id] || "";
-  const holidayLine = record => holidayLabel(record) ? `<span>${escape(holidayLabel(record))}</span>` : "";
+  const holidayLine = record => holidayLabel(record) ? `<span>${escape(holidayLabel(record))}</span>` :
+    record.event.localHoliday ? `<span>${escape(record.event.localHoliday)}</span>` : "";
+  const datedLabel = record => {
+    if (record.start === null) return "";
+    if (record.event.wholeMonth) return "Month-long observance";
+    if (record.event.rule) return "Annual date rule";
+    if (record.event.schedule) return "Published year-specific date";
+    return "Annual date";
+  };
+  const dateRule = record => {
+    const e = record.event;
+    if (e.wholeMonth) return "Observed throughout the calendar month each year; individual activities have their own schedules.";
+    if (e.rule) return "Recurring calendar rule, established by law.";
+    if (record.start === null) return "Exact date to be announced. The usual month is a reference, not a confirmed schedule.";
+    if (Number.isInteger(e.offsetDays)) return "Date derived from the published Chinese New Year date.";
+    if (e.schedule) return "Year-specific date; update only when a dependable schedule is published.";
+    return "Observed annually on a fixed date.";
+  };
+  const relevantSources = record => (record.event.sources || []).filter(s=>!s.year || Number(s.year)===record.year);
+  const sourceLink = source => `<li><a class="map-link" href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">${escape(source.title)} ↗</a>${source.checked?`<small>Checked ${escape(source.checked)}</small>`:""}</li>`;
   const lunarIDs = ["chinese-new-years-eve","chinese-new-year","lantern-festival"];
   const isLunar = record => lunarIDs.includes(record.event.id);
   const lunarZodiac = record => isLunar(record) && record.start !== null ? C.zodiacForYear(record.year) : null;
@@ -107,7 +128,7 @@
         <span class="category-label">${escape(event.category)}</span>
       </div>
       <h3 class="event-title">${escape(event.name)}</h3>
-      <div class="event-meta"><span>${escape(date(record))}</span>${locationLine(event)}${holidayLine(record)}</div>
+      <div class="event-meta"><span>${escape(date(record))}</span>${locationLine(event)}${holidayLine(record)}${datedLabel(record)?`<span class="date-kind">${escape(datedLabel(record))}</span>`:""}</div>
       <p class="event-description">${escape(event.description)}</p>
       <div class="event-bottom">
         <span class="event-status"${countdownAttr(record,now)}>${escape(label)}</span>
@@ -167,7 +188,7 @@
         <div class="feature-title"><span class="event-icon" aria-hidden="true">${escape(event.icon)}</span>
           <h2>${escape(greeting)}</h2>
         </div>
-        <p class="feature-date">${escape(date(record))} · ${escape(event.location)}${holidayLabel(record)?` · ${escape(holidayLabel(record))}`:""}</p>
+        <p class="feature-date">${escape(date(record))} · ${escape(event.location)}${holidayLabel(record)||event.localHoliday?` · ${escape(holidayLabel(record)||event.localHoliday)}`:""}</p>
         ${zodiacLine(record)}
         <p class="feature-description">${escape(event.description)}</p>
         <div class="feature-actions">${button(record)}${binondoLink(record)}</div>
@@ -245,6 +266,7 @@
   }
 
   // Initialize filter choices from the directory, so adding an event never requires HTML edits.
+  $("category").add(new Option("National holidays & special days","national-holiday"));
   Array.from(new Set(EVENTS.map(event => event.category))).sort().forEach(category =>
     $("category").add(new Option(category,category)));
   for (let month=1;month<=12;month++) {
@@ -252,13 +274,20 @@
     $("month").add(new Option(monthName,month));
   }
 
-  $("category").addEventListener("change",()=>render(true));
-  $("month").addEventListener("change",()=>render(true));
-  $("reset-filters").addEventListener("click",()=>{
-    $("category").value=""; $("month").value=""; render(true);
-  });
+  const filterIDs = ["search","category","month","area","status-filter"];
+  const getFilters = () => ({search:$("search").value.trim(),category:$("category").value,month:$("month").value,area:$("area").value,status:$("status-filter").value});
+  const filterChanged = () => { visibleLimit = PAGE_SIZE; render(true); };
+  filterIDs.forEach(id => $(id).addEventListener(id==="search"?"input":"change",filterChanged));
+  const clearFilters = () => filterIDs.forEach(id=>$(id).value="");
+  $("reset-filters").addEventListener("click",()=>{clearFilters();filterChanged();$("search").focus();});
   $("explore-month").addEventListener("click",()=>{
-    $("category").value=""; $("month").value=String(C.parts(nowValue()).month); render(true);
+    clearFilters(); $("month").value=String(C.parts(nowValue()).month); filterChanged();
+  });
+  $("load-more").addEventListener("click",()=>{
+    const previous = visibleLimit;
+    visibleLimit += PAGE_SIZE;
+    render(true);
+    $("events").querySelectorAll(".details-button")[previous]?.focus({preventScroll:true});
   });
 
   function futureRecords(now, year) {
@@ -268,7 +297,8 @@
 
   function render(force = false) {
     const now = nowValue(), today = C.parts(now), year = today.year, month = today.month;
-    const key = [year,month,today.day,$("category").value,$("month").value].join("|");
+    const filters = getFilters();
+    const key = [year,month,today.day,JSON.stringify(filters),visibleLimit].join("|");
     updateClock(now);
     if (!force && key === signature) { updateTimers(now); return; }
     const previous = signature;
@@ -284,21 +314,23 @@
     // This keeps active celebration animation and keyboard focus stable.
     const dayChanged = previous.split("|").slice(0,3).join("|") !== key.split("|").slice(0,3).join("|");
     if (dayChanged || !$("featured").querySelector(".feature-kicker")) {
-      const seasonal = active.find(r => ["christmas-eve","new-years-eve","chinese-new-years-eve"].includes(r.event.id));
+      const featuredActive = active.filter(C.featuredEligible);
+      const featuredUpcoming = upcoming.filter(C.featuredEligible);
+      const seasonal = featuredActive.find(r => ["christmas-eve","new-years-eve","chinese-new-years-eve"].includes(r.event.id));
       const featured = $("featured");
       featured.classList.toggle("seasonal-christmas", seasonal?.event.id === "christmas-eve");
       featured.classList.toggle("seasonal-new-year", seasonal?.event.id === "new-years-eve");
-      featured.classList.toggle("seasonal-lunar", seasonal ? isLunar(seasonal) : active.some(isLunar));
+      featured.classList.toggle("seasonal-lunar", seasonal ? isLunar(seasonal) : featuredActive.some(isLunar));
       if (seasonal) {
-        const otherEvents = active.filter(r => r !== seasonal);
+        const otherEvents = featuredActive.filter(r => r !== seasonal);
         featured.innerHTML = `<div class="feature-kicker">${escape(seasonal.event.name)}</div>
           ${seasonalFeature(seasonal)}
           ${otherEvents.map(r=>feature(r,now)).join("")}`;
       } else {
-        const highlights = active.length ? active : upcoming.slice(0,1);
-        featured.innerHTML = `<div class="feature-kicker">${active.length?"Happening now":"Next upcoming event"}</div>
-          ${active.length?"":'<p class="feature-note">No scheduled celebrations in this directory today. Here\'s what\'s next!</p>'}
-          ${highlights.length?highlights.map(r=>feature(r,now)).join(""):'<h2>No confirmed upcoming dates yet.</h2><p class="feature-note">Check back after the event directory is updated.</p>'}`;
+        const highlights = featuredActive.length ? featuredActive : featuredUpcoming.slice(0,1);
+        featured.innerHTML = `<div class="feature-kicker">${featuredActive.length?"Happening now":"Next upcoming event"}</div>
+          ${featuredActive.length?"":'<p class="feature-note">No dated celebrations are active today. Here\'s what\'s next!</p>'}
+          ${highlights.length?highlights.map(r=>feature(r,now)).join(""):'<h2>No dated upcoming events yet.</h2><p class="feature-note">Check back after the event directory is updated.</p>'}`;
       }
 
       const monthName = C.format(now,{month:"long"});
@@ -307,10 +339,11 @@
       const completed = monthly.filter(r=>status(r,now)==="completed").length;
       const happening = monthly.filter(r=>status(r,now)==="active").length;
       const upcomingMonth = monthly.filter(r=>status(r,now)==="upcoming").length;
-      const unknownMonth = current.filter(r=>status(r,now)==="tba"&&r.event.usualMonths?.includes(month)).length;
+      const awaiting = current.filter(r=>status(r,now)==="tba"&&r.event.usualMonths?.includes(month));
+      const unknownMonth = awaiting.length;
       const ratio = count=>total?count/total*100:0;
       $("summary").innerHTML = `<h2>${escape(monthName)} at a glance</h2>
-        <div class="summary-total"><strong>${total}</strong><span>confirmed events</span></div>
+        <div class="summary-total"><strong>${total}</strong><span>dated events</span></div>
         <div class="summary-row"><span>Happening now</span><strong>${happening}</strong></div>
         <div class="summary-row"><span>Upcoming</span><strong>${upcomingMonth}</strong></div>
         <div class="summary-row"><span>Completed</span><strong>${completed}</strong></div>
@@ -322,27 +355,27 @@
         </div>`;
 
       $("month-subtitle").textContent = `${monthName} ${year} · Events in this directory`;
-      if (monthly.length) {
-        $("monthly").innerHTML = C.sortByRelevance(monthly,now).map(r=>card(r,now,true)).join("");
+      if (monthly.length || awaiting.length) {
+        $("monthly").innerHTML = C.sortByRelevance(monthly,now).map(r=>card(r,now,true)).join("")
+          + (awaiting.length ? '<div class="month-subheading"><h3>Awaiting exact dates</h3><p>Listed in their usual festival month; no countdown until dates are published.</p></div>' + C.sortByRelevance(awaiting,now).map(r=>card(r,now,true)).join("") : "");
       } else {
         const next = upcoming[0];
         const nextRecords = next ? upcoming.filter(r=>C.parts(r.start).year===C.parts(next.start).year&&C.parts(r.start).month===C.parts(next.start).month).slice(0,3) : [];
-        $("monthly").innerHTML = `<div class="empty"><h3>No confirmed events this month.</h3><p>${nextRecords.length?`Coming up in ${escape(C.format(next.start,{month:"long",year:"numeric"}))}:`:"Check the full directory for dates to be announced."}</p></div>`
+        $("monthly").innerHTML = `<div class="empty"><h3>No dated events this month.</h3><p>${nextRecords.length?`Coming up in ${escape(C.format(next.start,{month:"long",year:"numeric"}))}:`:"Check the full directory for dates to be announced."}</p></div>`
           + nextRecords.map(r=>card(r,now,true)).join("");
       }
     }
 
-    const selectedCategory = $("category").value, selectedMonth = Number($("month").value);
-    const filtered = current.filter(r => {
-      if (selectedCategory && r.event.category!==selectedCategory) return false;
-      if (!selectedMonth) return true;
-      return r.start===null ? (r.event.usualMonths||[]).includes(selectedMonth) : C.overlapsMonth(r,year,selectedMonth);
-    });
+    const filtered = C.filterRecords(current,filters,now,year,holidayCalendars[year]?.classifications);
+    const matches = C.sortByRelevance(filtered,now);
+    const visible = matches.slice(0,visibleLimit);
     $("explore-subtitle").textContent = `${year} event directory · sorted by what's happening soon`;
-    $("result-count").textContent = `${filtered.length} of ${current.length} events`;
-    $("reset-filters").disabled = !selectedCategory && !selectedMonth;
-    $("events").innerHTML = filtered.length ? C.sortByRelevance(filtered,now).map(r=>card(r,now)).join("") :
-      '<div class="empty"><h3>No events match these filters.</h3><p>Try another category or month.</p></div>';
+    $("result-count").textContent = `Showing ${visible.length} of ${filtered.length} matching events · ${current.length} total`;
+    $("reset-filters").disabled = !Object.values(filters).some(Boolean);
+    $("events").innerHTML = visible.length ? visible.map(r=>card(r,now)).join("") :
+      '<div class="empty"><h3>No events match these filters.</h3><p>Try a different search, month, location or status.</p></div>';
+    $("directory-more").hidden = visible.length >= filtered.length;
+    $("load-more").textContent = `Show ${Math.min(PAGE_SIZE,Math.max(0,filtered.length-visible.length))} more events`;
 
     if (dialog.open && selected && dayChanged) renderDetail(selected,now);
     updateTimers(now);
@@ -359,8 +392,9 @@
     </div>
     <div class="detail-section"><h3>About this event</h3><p>${escape(e.description)}</p></div>
     <div class="detail-section"><h3>When and where</h3>
-      <p>${Number.isInteger(e.offsetDays)?"Date derived from the confirmed Chinese New Year date.":e.schedule?"Movable date · checked year by year.":"Observed annually on a fixed date."}
-      ${C.duration(record)>1?` Duration: ${C.duration(record)} days.`:""} ${escape(e.location)}.</p>
+      <p>${escape(dateRule(record))} ${C.duration(record)>1?`Duration: ${C.duration(record)} days.`:""} ${escape(e.location)}.</p>
+      ${e.dateNote && (record.year===2027 || e.rule)?`<p class="schedule-note">${escape(e.dateNote)}</p>`:""}
+      ${e.localHoliday?`<p class="schedule-note">${escape(e.localHoliday)}. This is not a nationwide holiday.</p>`:""}
       ${e.map?`<a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.map)}" target="_blank" rel="noopener noreferrer">View location on Google Maps ↗</a>`:""}
     </div>
     ${lunarZodiac(record)?`<div class="detail-section"><h3>Chinese zodiac</h3>
@@ -371,6 +405,7 @@
       <p>${escape(classification)}.${record.start===null?" Date to be announced by separate proclamation.":""}</p>
       <a class="map-link" href="${escape(calendar.source)}" target="_blank" rel="noopener noreferrer">${escape(calendar.title)} ↗</a>
     </div>`:""}
+    ${relevantSources(record).length?`<div class="detail-section"><h3>Sources and date references</h3><ul class="source-list">${relevantSources(record).map(sourceLink).join("")}</ul></div>`:""}
     <p class="detail-note">This directory isn't an official holiday calendar. Confirm dates, schedules and holiday classifications with official announcements before making plans.</p>`;
   }
 

@@ -279,3 +279,44 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* v2.4: expanded event discovery, using the existing Daylight Mode palette. */
+.filter-bar {
+  display:grid;
+  grid-template-columns:minmax(190px,1.5fr) minmax(160px,1.4fr) repeat(3,minmax(112px,1fr));
+  align-items:end;
+  gap:12px;
+}
+.filter-bar label {min-width:0; width:100%;}
+.filter-bar select, .filter-bar input {
+  width:100%; min-width:0; min-height:44px; font:inherit; font-size:.87rem;
+  border:1px solid var(--line); border-radius:7px; color:var(--card-ink);
+  background:var(--card); padding:9px 10px;
+}
+.filter-bar input::placeholder { color:var(--card-muted); opacity:1; }
+.filter-bar input:focus-visible {outline:3px solid #D39A12;outline-offset:3px}
+.filter-bar .result-count { grid-column:1/-1; margin:0; padding:2px 0 0; font-variant-numeric:tabular-nums; }
+.directory-note {font-size:.82rem;color:var(--muted);margin:-3px 0 17px;max-width:95ch;}
+.directory-more {display:flex;justify-content:center;margin-top:20px}
+.more-button {background:var(--card);padding:13px 22px;min-height:44px;font-size:.88rem;}
+.filter-reset:disabled {opacity:.45;cursor:default;text-decoration:none;}
+.month-subheading {grid-column:1/-1;padding:7px 0 1px;color:var(--ink);}
+.month-subheading h3 {font-size:1rem;}
+.month-subheading p {margin-top:4px;font-size:.82rem;color:var(--muted);}
+.date-kind {font-size:.72rem;font-weight:650;color:var(--card-muted);}
+.completed .date-kind {color:#D5E0EF;}
+.event-card.tba, .month-card.tba {border-style:dashed;}
+.source-list {list-style:none;padding:0;margin:0;display:grid;gap:10px;}
+.source-list li {overflow-wrap:anywhere;}
+.source-list .map-link {margin:0;}
+.source-list small {display:block;color:var(--card-muted);font-size:.75rem;margin-top:2px;}
+.schedule-note {margin-top:8px;}
+@media (max-width:960px){
+  .filter-bar {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .filter-bar .search-field {grid-column:1/-1;}
+}
+@media (max-width:480px){
+  .filter-bar {gap:10px;padding:13px;}
+  .filter-bar select,.filter-bar input {font-size:.84rem;padding:8px;}
+  .directory-more .more-button {width:100%;}
+}

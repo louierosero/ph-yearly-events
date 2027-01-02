@@ -85,15 +85,28 @@
         <button class="text-link filter-reset" id="reset-filters" type="button">Reset filters</button>
       </div>
       <div class="filter-bar panel">
+        <label for="search" class="search-field">Search events
+          <input id="search" type="search" placeholder="Event, city, province…" autocomplete="off">
+        </label>
         <label for="category">Category
           <select id="category"><option value="">All categories</option></select>
         </label>
         <label for="month">Month
           <select id="month"><option value="">All months</option></select>
         </label>
+        <label for="area">Location
+          <select id="area"><option value="">All locations</option><option>Nationwide</option><option>Luzon</option><option>Visayas</option><option>Mindanao</option></select>
+        </label>
+        <label for="status-filter">Status
+          <select id="status-filter"><option value="">All statuses</option><option value="upcoming">Upcoming</option><option value="active">Ongoing / today</option><option value="completed">Completed</option><option value="tba">Date TBA</option></select>
+        </label>
         <span id="result-count" class="result-count" role="status"></span>
       </div>
+      <p class="directory-note">Annual dates and published schedules have countdowns. Festivals without a verified schedule are listed by their usual month with <strong>Date TBA</strong>. National holiday classifications are separate from event categories.</p>
       <div id="events" class="event-grid"></div>
+      <div class="directory-more" id="directory-more" hidden>
+        <button class="details-button more-button" id="load-more" type="button">Show more events</button>
+      </div>
     </section>
 
     <section id="about" class="about panel">
@@ -124,7 +137,7 @@
       </div>
       <div class="footer-notes">
         <p>Copyright <span id="year"></span>. All Rights Reserved.<br>Louie Rosero Mini Project. Made in the Philippines.</p>
-        <p class="footer-small">Event dates may change. Check official announcements before planning. Source code licensed under MIT. <a href="https://github.com/louierosero/ph-yearly-events" target="_blank" rel="noopener noreferrer">View source</a>.</p>
+        <p class="footer-small">Festival reference: <a href="https://tpb.gov.ph/tpb-calendar-of-promotions-and-marketing-activities/calendar-of-philippine-festivals-and-monthly-observances-theme/" target="_blank" rel="noopener noreferrer">Tourism Promotions Board</a>. Event dates may change. Check official announcements before planning. Source code licensed under MIT. <a href="https://github.com/louierosero/ph-yearly-events" target="_blank" rel="noopener noreferrer">View source</a>.</p>
       </div>
     </div>
   </footer>
